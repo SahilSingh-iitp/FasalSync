@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fasalsync}
+      POSTGRES_USER: ${POSTGRES_USER:-fasalsync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fasalsync-local}
+    ports: ["5432:5432"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fasalsync} -d ${POSTGRES_DB:-fasalsync}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  server:
+    build: ./server
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-fasalsync}:${POSTGRES_PASSWORD:-fasalsync-local}@db:5432/${POSTGRES_DB:-fasalsync}
+      JWT_SECRET: ${JWT_SECRET:-local-only-change-me}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      PORT: 4000
+      CORS_ORIGIN: http://localhost:5173
+      AI_SERVICE_URL: http://ai-ml:8001
+    ports: ["4000:4000"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  ai-ml:
+    build: ./ai-ml
+    ports: ["8001:8001"]
+
+  web:
+    build: ./apps/web
+    environment:
+      VITE_API_URL: http://localhost:4000
+    ports: ["5173:5173"]
+    depends_on: [server]
+
+volumes:
+  postgres_data:

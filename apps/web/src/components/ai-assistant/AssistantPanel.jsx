@@ -1,0 +1,1 @@
+export default function AssistantPanel(){return <aside className="assistant"><b>✨ FasalSync assistant</b><p>Listing guidance and multilingual onboarding are planned here. AI-generated content will always require farmer review.</p></aside>}

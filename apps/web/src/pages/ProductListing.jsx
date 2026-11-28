@@ -1,0 +1,2 @@
+import {useApi} from '../hooks/useApi'; import {getProducts} from '../services/api'; import ListingCard from '../components/farmer/ListingCard';
+export default function ProductListing(){const {data,loading,error}=useApi(getProducts,[]);return <section className="section"><h1>Browse produce</h1>{loading&&'Loading…'}{error&&<p className="notice">{error}</p>}<div className="cards">{data.map(x=><ListingCard key={x.id} item={x}/>)}</div></section>}

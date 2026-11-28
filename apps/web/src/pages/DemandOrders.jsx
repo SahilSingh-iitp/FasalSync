@@ -1,0 +1,2 @@
+import {useApi} from '../hooks/useApi'; import {getDemands} from '../services/api'; import DemandCard from '../components/buyer/DemandCard';
+export default function DemandOrders(){const {data,loading,error}=useApi(getDemands,[]);return <section className="section"><h1>Buyer demand board</h1>{loading&&'Loading…'}{error&&<p className="notice">{error}</p>}<div className="cards">{data.map(x=><DemandCard key={x.id} item={x}/>)}</div></section>}
