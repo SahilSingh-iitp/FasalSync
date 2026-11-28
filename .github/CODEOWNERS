@@ -1,0 +1,5 @@
+# Replace GitHub handles with actual team usernames before enabling code-owner review.
+# /apps/web/ @frontend-owner
+# /server/ @backend-owner
+# /ai-ml/ @ai-ml-owner
+# /database/ @backend-owner

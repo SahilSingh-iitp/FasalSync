@@ -1,0 +1,1 @@
+-- Canonical schema is maintained in database/migrations/001_initial_schema.sql

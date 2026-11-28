@@ -1,0 +1,1 @@
+export default function Modal({children,onClose}){return <div className="modal-backdrop" role="dialog"><div className="panel">{children}<button className="btn secondary" onClick={onClose}>Close</button></div></div>}

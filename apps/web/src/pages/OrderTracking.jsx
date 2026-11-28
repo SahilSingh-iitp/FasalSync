@@ -1,0 +1,1 @@
+export default function OrderTracking(){return <section className="section"><h1>Order tracking</h1><p>Order and fulfilment status UI is scaffolded. Live logistics tracking requires a logistics provider and is not enabled.</p></section>}
