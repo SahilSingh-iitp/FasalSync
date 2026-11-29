@@ -10,17 +10,29 @@ Backend base URL: `http://localhost:4000`. JSON request/response bodies unless n
 ## Farmer and products
 - `GET /api/farmers/me` — current farmer profile.
 - `GET /api/products?crop=tomato` — active listings.
+- `GET /api/products/:id` — active listing details with seller and review summary.
+- `GET /api/products/mine` (farmer) — current farmer's listings, including paused listings.
 - `POST /api/products` (farmer) — `{crop,description?,quantity,unit,grade,location,pricePerUnit,availableUntil?}`.
+- `PUT /api/products/:id` (owning farmer) — replace listing details.
+- `PATCH /api/products/:id/status` (owning farmer) — `{status:"active"|"paused"}`.
 
 ## Buyer demands and offers
 - `GET /api/demands` — open/partially fulfilled demands.
-- `POST /api/demands` (buyer) — `{crop,requestedQuantity,unit,grade,deliveryLocation,maxPricePerUnit?,requiredBy?,allowPartial}`.
+- `GET /api/demands/mine` (buyer) — current buyer's open/partially fulfilled demands.
+
+- `DELETE /api/demands/:id` (owning buyer) — cancel an open or partially fulfilled demand.
+
+- `DELETE /api/demands/:id` (owning buyer) — cancel an open or partially fulfilled demand.
 - `POST /api/demands/:id/offers` (farmer) — `{offeredQuantity,pricePerUnit,productId?,message?}`.
 - `GET /api/demands/:id/offers` (authenticated; tighten ownership/visibility policy before production).
 - `POST /api/demands/offers/:offerId/accept` (buyer who owns demand) — accepts offer and creates transaction in a DB transaction.
 
 ## Transactions and integrations
 - `GET /api/transactions/mine` — current user's transactions.
+- `POST /api/orders` (buyer) — `{deliveryLocation,items:[{productId,quantity,pricePerUnit}]}`; validates current prices and reserves stock in a database transaction.
+- `GET /api/orders/mine` — current buyer's orders or farmer's orders containing their listings.
+- `PATCH /api/orders/items/:itemId/status` — farmers can set `{status:"confirmed"|"completed"}` for their own items; buyers can set `{status:"cancelled"}` for their own items before farmer confirmation.
+- `POST /api/orders/items/:itemId/reviews` (owning buyer) — `{rating:1..5,comment?}`; only available after the item is completed and one review is allowed per buyer.
 - `GET /api/logistics/status` — placeholder (501).
 - Health: `GET /health`.
 

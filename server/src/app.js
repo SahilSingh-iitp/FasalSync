@@ -10,6 +10,7 @@ import productRoutes from './routes/product.routes.js';
 import demandRoutes from './routes/demandOrder.routes.js';
 import transactionRoutes from './routes/transaction.routes.js';
 import logisticsRoutes from './routes/logistics.routes.js';
+import purchaseOrderRoutes from './routes/purchaseOrder.routes.js';
 import { notFound,errorHandler } from './middleware/errorHandler.js';
 
 const app=express();
@@ -25,6 +26,7 @@ app.use('/api/products',productRoutes);
 app.use('/api/demands',demandRoutes);
 app.use('/api/transactions',transactionRoutes);
 app.use('/api/logistics',logisticsRoutes);
+app.use('/api/orders',purchaseOrderRoutes);
 app.use(notFound); app.use(errorHandler);
 
 app.listen(env.port,()=>console.log(`FasalSync API listening on ${env.port}`));

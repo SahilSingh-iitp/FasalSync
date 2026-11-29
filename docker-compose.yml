@@ -8,7 +8,11 @@ services:
     ports: ["5432:5432"]
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+      - ./database/migrations/001_initial_schema.sql:/docker-entrypoint-initdb.d/001_initial_schema.sql:ro
+      - ./database/migrations/002_product_orders.sql:/docker-entrypoint-initdb.d/002_product_orders.sql:ro
+      - ./database/migrations/003_order_fulfilment.sql:/docker-entrypoint-initdb.d/003_order_fulfilment.sql:ro
+      - ./database/migrations/004_store_reviews.sql:/docker-entrypoint-initdb.d/004_store_reviews.sql:ro
+      - ./database/seeds/001_demo_seed.sql:/docker-entrypoint-initdb.d/999_demo_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fasalsync} -d ${POSTGRES_DB:-fasalsync}"]
       interval: 5s

@@ -1,3 +1,10 @@
-import {Router} from 'express'; import {createProduct,listProducts} from '../controllers/product.controller.js';
+import {Router} from 'express'; import {createProduct,listProducts,listMyProducts,updateProduct,updateProductStatus,getProduct} from '../controllers/product.controller.js';
 import {requireAuth} from '../middleware/auth.middleware.js'; import {allowRoles} from '../middleware/roleCheck.middleware.js';
-const r=Router(); r.get('/',listProducts); r.post('/',requireAuth,allowRoles('farmer'),createProduct); export default r;
+const r=Router();
+r.get('/',listProducts);
+r.get('/mine',requireAuth,allowRoles('farmer'),listMyProducts);
+r.get('/:id',getProduct);
+r.post('/',requireAuth,allowRoles('farmer'),createProduct);
+r.put('/:id',requireAuth,allowRoles('farmer'),updateProduct);
+r.patch('/:id/status',requireAuth,allowRoles('farmer'),updateProductStatus);
+export default r;
