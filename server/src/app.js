@@ -11,6 +11,10 @@ import demandRoutes from './routes/demandOrder.routes.js';
 import transactionRoutes from './routes/transaction.routes.js';
 import logisticsRoutes from './routes/logistics.routes.js';
 import purchaseOrderRoutes from './routes/purchaseOrder.routes.js';
+import recommendationRoutes from './routes/recommendation.routes.js';
+import assistantRoutes from './routes/assistant.routes.js';
+import notificationRoutes from './routes/notification.routes.js';
+import { startNotificationWorker } from './services/notification.service.js';
 import { notFound,errorHandler } from './middleware/errorHandler.js';
 
 const app=express();
@@ -27,6 +31,14 @@ app.use('/api/demands',demandRoutes);
 app.use('/api/transactions',transactionRoutes);
 app.use('/api/logistics',logisticsRoutes);
 app.use('/api/orders',purchaseOrderRoutes);
+app.use('/api/recommendations', recommendationRoutes);
+app.use('/api/assistant', assistantRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use(notFound); app.use(errorHandler);
 
-app.listen(env.port,()=>console.log(`FasalSync API listening on ${env.port}`));
+export default app;
+
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(env.port, () => console.log(`FasalSync API listening on ${env.port}`));
+  startNotificationWorker();
+}

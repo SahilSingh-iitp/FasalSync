@@ -24,6 +24,7 @@ export default function MyListings({ products, onChanged }) {
         pricePerUnit: Number(values.get('price')),
         description: values.get('description') || undefined,
         availableUntil: values.get('availableUntil') || undefined,
+        imageUrl: values.get('imageUrl') || undefined,
       });
       setEditingId('');
       setMessage('Listing updated.');
@@ -86,6 +87,7 @@ export default function MyListings({ products, onChanged }) {
               <label>Location<input name="location" defaultValue={product.location} required /></label>
               <label>Description<input name="description" defaultValue={product.description || ''} /></label>
               <label>Available until<input name="availableUntil" type="date" defaultValue={product.available_until ? String(product.available_until).slice(0, 10) : ''} /></label>
+              <label>Produce photo URL (optional)<input name="imageUrl" type="url" defaultValue={product.image_url || ''} placeholder="https://… (crop photo used if blank)" /></label>
               <div className="listing-actions">
                 <button className="btn" disabled={busyId === product.id}>{busyId === product.id ? 'Saving…' : 'Save changes'}</button>
                 <button className="text-button" type="button" onClick={() => setEditingId('')}>Close</button>

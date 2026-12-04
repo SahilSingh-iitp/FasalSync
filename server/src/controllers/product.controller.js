@@ -4,7 +4,8 @@ const schema = z.object({
   crop:z.string().min(1).max(120), description:z.string().optional(),
   quantity:z.coerce.number().positive(), unit:z.string().default('kg'),
   grade:z.string().default('standard'), location:z.string().min(1),
-  pricePerUnit:z.coerce.number().nonnegative(), availableUntil:z.string().optional()
+  pricePerUnit:z.coerce.number().nonnegative(), availableUntil:z.string().optional(),
+  imageUrl:z.union([z.string().url().max(2048), z.literal('')]).optional()
 });
 const statusSchema = z.object({ status: z.enum(['active', 'paused']) });
 export async function createProduct(req,res,next) {

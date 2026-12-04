@@ -25,6 +25,6 @@ export async function login(req,res,next) {
     const user = await User.findByEmail(d.email);
     if (!user || !(await bcrypt.compare(d.password,user.password_hash))) return res.status(401).json({error:'Invalid email or password'});
     const token = jwt.sign({sub:user.id,role:user.role},env.jwtSecret,{expiresIn:env.jwtExpiresIn});
-    res.json({user:{id:user.id,full_name:user.full_name,email:user.email,role:user.role},token});
+    res.json({user:{id:user.id,full_name:user.full_name,email:user.email,role:user.role,location:user.location,business_name:user.business_name},token});
   } catch(e) { next(e); }
 }

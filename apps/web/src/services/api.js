@@ -15,6 +15,9 @@ export async function api(path, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
+    if (response.status === 401 && token && data.error === 'Invalid or expired token') {
+      window.dispatchEvent(new Event('fasalsync:auth-expired'));
+    }
     throw new Error(data.error || 'Request failed');
   }
 
@@ -25,6 +28,32 @@ export const getProducts = () => api('/api/products');
 export const getProduct = (productId) => api(`/api/products/${productId}`);
 export const getMyProducts = () => api('/api/products/mine');
 export const getDemands = () => api('/api/demands');
+export const getDemandRecommendations = () => api('/api/recommendations/demands');
+export const getFarmerRecommendations = () => api('/api/recommendations/farmers');
+export const getBuyerProductRecommendations = (filters = {}) => {
+  const params = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') params.set(key, value);
+  });
+  const query = params.toString();
+  return api(`/api/recommendations/products${query ? `?${query}` : ''}`);
+};
+export const sendAssistantMessage = (message) =>
+  api('/api/assistant/chat', {
+    method: 'POST',
+    body: JSON.stringify(message),
+  });
+
+export async function sendPreAuthOnboardingMessage(message) {
+  const response = await fetch(`${API_URL}/api/assistant/onboarding-chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(message),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Onboarding help is temporarily unavailable.');
+  return data;
+}
 export const getMyDemands = () => api('/api/demands/mine');
 export const cancelMyDemand = (demandId) =>
   api(`/api/demands/${demandId}`, { method: 'DELETE' });
@@ -45,8 +74,12 @@ export const acceptDemandOffer = (offerId) =>
 
 export const getMyTransactions = () => api('/api/transactions/mine');
 export const getMyPurchaseOrders = () => api('/api/orders/mine');
-export const createPurchaseOrder = (order) =>
-  api('/api/orders', { method: 'POST', body: JSON.stringify(order) });
+export const createPurchaseOrder = (order, idempotencyKey) =>
+  api('/api/orders', {
+    method: 'POST',
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {},
+    body: JSON.stringify(order),
+  });
 export const updatePurchaseOrderItemStatus = (itemId, status) =>
   api(`/api/orders/items/${itemId}/status`, {
     method: 'PATCH',
@@ -57,6 +90,14 @@ export const createPurchaseItemReview = (itemId, review) =>
     method: 'POST',
     body: JSON.stringify(review),
   });
+export const updatePurchaseDeliveryStatus = (itemId, status, note) =>
+  api(`/api/orders/items/${itemId}/delivery`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, ...(note ? { note } : {}) }),
+  });
+export const getNotifications = () => api('/api/notifications');
+export const markNotificationRead = (notificationId) =>
+  api(`/api/notifications/${notificationId}/read`, { method: 'PATCH' });
 
 export const updateProduct = (productId, product) =>
   api(`/api/products/${productId}`, {

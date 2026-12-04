@@ -20,7 +20,7 @@ export function CartProvider({ children }) {
   }, [items]);
 
   function addItem(product, requestedQuantity = 1) {
-    const stock = Number(product.quantity);
+    const stock = Number(product.available_quantity ?? product.quantity);
     const addQuantity = Number(requestedQuantity);
     if (!Number.isFinite(stock) || stock <= 0 || !Number.isFinite(addQuantity) || addQuantity <= 0 || addQuantity > stock) return false;
 
@@ -43,6 +43,7 @@ export function CartProvider({ children }) {
           quantity: addQuantity,
         location: product.location,
         farmerName: product.farmer_name || 'Local farmer',
+        image_url: product.image_url || null,
       }];
     });
     return true;
@@ -60,9 +61,13 @@ export function CartProvider({ children }) {
     setItems((current) => current.filter((item) => item.id !== productId));
   }
 
+  function clearCart() {
+    setItems([]);
+  }
+
   const itemCount = items.reduce((count, item) => count + item.quantity, 0);
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const value = useMemo(() => ({ items, itemCount, total, addItem, setQuantity, removeItem }), [items, itemCount, total]);
+  const value = useMemo(() => ({ items, itemCount, total, addItem, setQuantity, removeItem, clearCart }), [items, itemCount, total]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

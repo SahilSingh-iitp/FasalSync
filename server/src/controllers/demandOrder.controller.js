@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { query, pool } from '../config/db.js';
 import { DemandOrder } from '../models/DemandOrder.js';
 import { FulfilmentOffer } from '../models/FulfilmentOffer.js';
+import { Product } from '../models/Product.js';
+import { reserveOfferStock } from '../services/offerStock.js';
+import { convertQuantity, cropsCompatible } from '../utils/stockUnits.js';
 
 const demandSchema = z.object({
   crop: z.string().min(1),
@@ -72,7 +75,7 @@ export async function createOffer(req, res, next) {
       .object({
         offeredQuantity: z.coerce.number().positive(),
         pricePerUnit: z.coerce.number().nonnegative(),
-        productId: z.string().uuid().optional(),
+        productId: z.string().uuid(),
         message: z.string().optional(),
       })
       .parse(req.body);
@@ -105,6 +108,37 @@ export async function createOffer(req, res, next) {
       return res
         .status(400)
         .json({ error: 'Partial fulfilment is disabled' });
+    }
+
+    if (demand.max_price_per_unit != null
+        && offerData.pricePerUnit > Number(demand.max_price_per_unit)) {
+      return res.status(400).json({ error: 'Offer price exceeds the buyer’s maximum price' });
+    }
+
+    const product = await Product.findAvailableForOffer(offerData.productId, req.user.sub);
+    if (!product) {
+      return res.status(404).json({ error: 'Select one of your active listings with available stock' });
+    }
+    if (!cropsCompatible(demand.crop, product.crop)) {
+      return res.status(400).json({ error: 'Selected listing crop does not match the buyer demand' });
+    }
+    if (String(demand.grade || 'standard').trim().toLocaleLowerCase()
+        !== String(product.grade || 'standard').trim().toLocaleLowerCase()) {
+      return res.status(400).json({ error: 'Selected listing grade does not match the buyer demand' });
+    }
+
+    const availableInDemandUnit = convertQuantity(
+      product.available_quantity,
+      product.unit,
+      demand.unit,
+    );
+    if (availableInDemandUnit == null) {
+      return res.status(400).json({ error: 'Selected listing uses an incompatible measurement unit' });
+    }
+    if (offerData.offeredQuantity > availableInDemandUnit) {
+      return res.status(400).json({
+        error: `Only ${availableInDemandUnit} ${demand.unit} can be offered from this listing`,
+      });
     }
 
     const offer = await FulfilmentOffer.create({
@@ -191,6 +225,8 @@ export async function acceptOffer(req, res, next) {
       return res.status(409).json({ error: 'Insufficient remaining quantity' });
     }
 
+    const { product } = await reserveOfferStock(client, demand, offer);
+
     const acceptedQuantity =
       Number(demand.accepted_quantity) + offeredQuantity;
     const status =
@@ -203,8 +239,10 @@ export async function acceptOffer(req, res, next) {
       [acceptedQuantity, status, demand.id],
     );
 
-    await client.query(
-      "UPDATE fulfilment_offers SET status = 'accepted' WHERE id = $1",
+    const acceptedOfferResult = await client.query(
+      `UPDATE fulfilment_offers
+       SET status = 'accepted', inventory_reserved_at = NOW()
+       WHERE id = $1 RETURNING *`,
       [offer.id],
     );
 
@@ -226,8 +264,9 @@ export async function acceptOffer(req, res, next) {
     await client.query('COMMIT');
 
     res.json({
-      offer: { ...offer, status: 'accepted' },
+      offer: acceptedOfferResult.rows[0],
       transaction: transactionResult.rows[0],
+      reserved_product: { id: product.id, quantity_remaining: product.quantity, unit: product.unit },
       demand: {
         ...demand,
         accepted_quantity: acceptedQuantity,

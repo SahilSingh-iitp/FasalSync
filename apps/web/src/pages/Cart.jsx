@@ -3,7 +3,31 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { createPurchaseOrder } from '../services/api';
 import { money } from '../utils/format';
+import { fallbackProduceImage, produceImage } from '../utils/produceImage';
 import { useState } from 'react';
+
+const CHECKOUT_ATTEMPT_KEY = 'fasalsync_checkout_attempt';
+
+function newIdempotencyKey() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+    const random = Math.floor(Math.random() * 16);
+    return (character === 'x' ? random : (random & 0x3) | 0x8).toString(16);
+  });
+}
+
+function checkoutKeyFor(payload) {
+  const fingerprint = JSON.stringify(payload);
+  try {
+    const previous = JSON.parse(sessionStorage.getItem(CHECKOUT_ATTEMPT_KEY) || 'null');
+    if (previous?.fingerprint === fingerprint && previous.key) return previous.key;
+    const key = newIdempotencyKey();
+    sessionStorage.setItem(CHECKOUT_ATTEMPT_KEY, JSON.stringify({ fingerprint, key }));
+    return key;
+  } catch {
+    return newIdempotencyKey();
+  }
+}
 
 export default function Cart() {
   const { items, itemCount, total, setQuantity, removeItem, clearCart } = useCart();
@@ -15,18 +39,22 @@ export default function Cart() {
 
   async function handleCheckout(event) {
     event.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     setError('');
+    const payload = {
+      deliveryLocation,
+      items: items.map((item) => ({
+        productId: item.id,
+        quantity: Number(item.quantity),
+        pricePerUnit: item.price,
+      })),
+    };
+    const idempotencyKey = checkoutKeyFor(payload);
     try {
-      const order = await createPurchaseOrder({
-        deliveryLocation,
-        items: items.map((item) => ({
-          productId: item.id,
-          quantity: item.quantity,
-          pricePerUnit: item.price,
-        })),
-      });
+      const order = await createPurchaseOrder(payload, idempotencyKey);
       clearCart();
+      try { sessionStorage.removeItem(CHECKOUT_ATTEMPT_KEY); } catch { /* storage may be disabled */ }
       navigate('/orders', { state: { placedOrderId: order.id } });
     } catch (err) {
       setError(err.message);
@@ -52,7 +80,15 @@ export default function Cart() {
           <div className="cart-items">
             {items.map((item) => (
               <article className="panel cart-item" key={item.id}>
-                <div className="cart-item-icon" aria-hidden="true">🌾</div>
+                <img
+                  className="cart-item-icon"
+                  src={produceImage(item)}
+                  alt={`${item.crop} produce`}
+                  onError={(event) => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.src = fallbackProduceImage();
+                  }}
+                />
                 <div className="cart-item-info">
                   <h2>{item.crop}</h2>
                   <p>Sold by {item.farmerName}</p>

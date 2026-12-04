@@ -12,6 +12,7 @@ services:
       - ./database/migrations/002_product_orders.sql:/docker-entrypoint-initdb.d/002_product_orders.sql:ro
       - ./database/migrations/003_order_fulfilment.sql:/docker-entrypoint-initdb.d/003_order_fulfilment.sql:ro
       - ./database/migrations/004_store_reviews.sql:/docker-entrypoint-initdb.d/004_store_reviews.sql:ro
+      - ./database/migrations/005_offer_stock_reservations.sql:/docker-entrypoint-initdb.d/005_offer_stock_reservations.sql:ro
       - ./database/seeds/001_demo_seed.sql:/docker-entrypoint-initdb.d/999_demo_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fasalsync} -d ${POSTGRES_DB:-fasalsync}"]
@@ -22,20 +23,34 @@ services:
   server:
     build: ./server
     environment:
+      NODE_ENV: ${NODE_ENV:-development}
       DATABASE_URL: postgres://${POSTGRES_USER:-fasalsync}:${POSTGRES_PASSWORD:-fasalsync-local}@db:5432/${POSTGRES_DB:-fasalsync}
       JWT_SECRET: ${JWT_SECRET:-local-only-change-me}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
       PORT: 4000
       CORS_ORIGIN: http://localhost:5173
       AI_SERVICE_URL: http://ai-ml:8001
+      APP_URL: ${APP_URL:-http://localhost:5173}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      MIGRATIONS_DIR: /app/migrations
     ports: ["4000:4000"]
+    volumes:
+      - ./database/migrations:/app/migrations:ro
     depends_on:
       db:
         condition: service_healthy
 
   ai-ml:
     build: ./ai-ml
-    ports: ["8001:8001"]
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+    expose: ["8001"]
 
   web:
     build: ./apps/web
@@ -43,6 +58,36 @@ services:
       VITE_API_URL: http://localhost:4000
     ports: ["5173:5173"]
     depends_on: [server]
+
+  test-db:
+    image: postgres:16-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_DB: fasalsync_test
+      POSTGRES_USER: fasalsync_test
+      POSTGRES_PASSWORD: integration-test-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fasalsync_test -d fasalsync_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  integration-tests:
+    build: ./server
+    profiles: ["test"]
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgres://fasalsync_test:integration-test-only@test-db:5432/fasalsync_test
+      JWT_SECRET: integration-tests-only-secret-value-at-least-32-chars
+      MIGRATIONS_DIR: /app/migrations
+    volumes:
+      - ./database/migrations:/app/migrations:ro
+    command: ["npm", "run", "test:integration"]
+    depends_on:
+      test-db:
+        condition: service_healthy
 
 volumes:
   postgres_data:

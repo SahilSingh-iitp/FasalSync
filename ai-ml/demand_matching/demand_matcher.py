@@ -1,8 +1,3 @@
-from matching.matcher import score_candidate
-def rank_farmers_for_demand(demand, farmers):
-    ranked=[]
-    for farmer in farmers:
-        result=score_candidate(demand,farmer)
-        if result:
-            ranked.append({"farmer_id":farmer.get("farmer_id"),**result})
-    return sorted(ranked,key=lambda item:item["score"],reverse=True)
+from matching.engine import rank_demands_for_supply, rank_farmers_for_demand
+
+__all__ = ["rank_demands_for_supply", "rank_farmers_for_demand"]

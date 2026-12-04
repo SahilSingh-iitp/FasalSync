@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, getDemands, getMyProducts, getProducts } from '../services/api';
+import { api, getDemandRecommendations, getDemands, getMyProducts, getProducts } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import ListingCard from '../components/farmer/ListingCard';
 import MyListings from '../components/farmer/MyListings';
+import StorefrontCarousel from '../components/common/StorefrontCarousel';
+import PersonalizedMatches from '../components/common/PersonalizedMatches';
 
 export default function FarmerDashboard() {
   const { user } = useAuth();
   const [products, setProducts] = useState([]);
   const [demands, setDemands] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
+  const [recommendationError, setRecommendationError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [listingMessage, setListingMessage] = useState('');
@@ -25,6 +29,18 @@ export default function FarmerDashboard() {
       ]);
       setProducts(productData);
       setDemands(demandData);
+      if (user?.role === 'farmer') {
+        try {
+          setRecommendations(await getDemandRecommendations());
+          setRecommendationError('');
+        } catch (recommendationErr) {
+          setRecommendations([]);
+          setRecommendationError(recommendationErr.message);
+        }
+      } else {
+        setRecommendations([]);
+        setRecommendationError('');
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -35,6 +51,19 @@ export default function FarmerDashboard() {
   useEffect(() => {
     refreshData();
   }, [refreshData]);
+
+  const matchByDemandId = new Map(
+    recommendations.map((recommendation) => [recommendation.demand_id, recommendation]),
+  );
+  const rankedDemands = user?.role === 'farmer'
+    ? [...demands].sort((first, second) =>
+        (matchByDemandId.get(second.id)?.best_match.match_score ?? -1)
+        - (matchByDemandId.get(first.id)?.best_match.match_score ?? -1))
+    : demands;
+  const availableFarmerProducts = products.filter(
+    (product) => product.status === 'active'
+      && Number(product.available_quantity ?? product.quantity) > 0,
+  );
 
   async function handleListingSubmit(event) {
     event.preventDefault();
@@ -51,6 +80,7 @@ export default function FarmerDashboard() {
           grade: values.get('grade'),
           location: values.get('location'),
           pricePerUnit: Number(values.get('price')),
+          imageUrl: values.get('imageUrl') || undefined,
         }),
       });
 
@@ -76,6 +106,7 @@ export default function FarmerDashboard() {
         body: JSON.stringify({
           offeredQuantity: Number(values.get('quantity')),
           pricePerUnit: Number(values.get('price')),
+          productId: values.get('productId'),
           message: values.get('message') || undefined,
         }),
       });
@@ -96,6 +127,9 @@ export default function FarmerDashboard() {
   }
 
   return (
+    <>
+    <StorefrontCarousel variant="farmer" />
+    <PersonalizedMatches />
     <section className="section">
       <span className="eyebrow">FARMER SPACE</span>
       <h1>Your produce, your terms.</h1>
@@ -155,6 +189,11 @@ export default function FarmerDashboard() {
             <input name="location" required placeholder="Village, district" />
           </label>
 
+          <label>
+            Produce photo URL (optional)
+            <input name="imageUrl" type="url" placeholder="https://… (crop photo used if blank)" />
+          </label>
+
           <button className="btn">Publish listing</button>
 
           {listingMessage && (
@@ -165,7 +204,13 @@ export default function FarmerDashboard() {
         </form>
 
         <div>
-          <h2>Open buyer requests</h2>
+          <h2>{user?.role === 'farmer' ? 'Best matches & open buyer requests' : 'Open buyer requests'}</h2>
+
+          {user?.role === 'farmer' && recommendationError && (
+            <p className="notice" role="status">
+              Match recommendations are temporarily unavailable. You can still browse all requests below.
+            </p>
+          )}
 
           {!user && (
             <p className="notice">
@@ -189,17 +234,38 @@ export default function FarmerDashboard() {
             <p className="notice">There are no open buyer requests yet.</p>
           )}
 
-          {demands.map((demand) => (
-            <article className="panel demand-panel" key={demand.id}>
-              <h3>{demand.crop}</h3>
-              <p>
-                Requested: {demand.requested_quantity} {demand.unit}
-              </p>
-              <p>Grade: {demand.grade}</p>
-              <p>Delivery: {demand.delivery_location}</p>
-              {demand.max_price_per_unit != null && (
-                <p>Buyer’s max price: ₹{demand.max_price_per_unit} / {demand.unit}</p>
-              )}
+          {rankedDemands.map((demand) => {
+            const recommendation = matchByDemandId.get(demand.id);
+            return (
+              <article className="panel demand-panel" key={demand.id}>
+                <div className="demand-match-heading">
+                  <h3>{demand.crop}</h3>
+                  {recommendation && (
+                    <span className="match-score" title={recommendation.best_match.explanation.reasons.join(' · ')}>
+                      {Math.round(recommendation.best_match.match_score)}% match
+                    </span>
+                  )}
+                </div>
+                {recommendation && (
+                  <div className="match-reasons" aria-label="Why this request matches">
+                    {recommendation.best_match.explanation.reasons.slice(0, 3).map((reason) => (
+                      <span key={reason}>{reason}</span>
+                    ))}
+                  </div>
+                )}
+                {recommendation && (
+                  <p className="collective-supply-note">
+                    Your compatible listings can supply up to {recommendation.availability.farmer_supply_total} {demand.unit} together. This estimate is not reserved.
+                  </p>
+                )}
+                <p>
+                  Requested: {demand.requested_quantity} {demand.unit}
+                </p>
+                <p>Grade: {demand.grade}</p>
+                <p>Delivery: {demand.delivery_location}</p>
+                {demand.max_price_per_unit != null && (
+                  <p>Buyer’s max price: ₹{demand.max_price_per_unit} / {demand.unit}</p>
+                )}
 
               {user?.role === 'farmer' && (
                 <form
@@ -208,13 +274,30 @@ export default function FarmerDashboard() {
                 >
                   <h4>Send an offer</h4>
 
+                  <label>
+                    Listing to fulfil this offer
+                    <select name="productId" required defaultValue="">
+                      <option value="" disabled>Select an active listing</option>
+                      {availableFarmerProducts.map((product) => (
+                        <option key={product.id} value={product.id}>
+                          {product.crop} · {product.available_quantity ?? product.quantity} {product.unit} available · {product.grade} grade
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  {availableFarmerProducts.length === 0 && (
+                    <p className="notice">Create an active listing with available stock before sending an offer.</p>
+                  )}
+
                   <div className="two">
                     <label>
-                      Quantity
+                      Quantity ({demand.unit})
                       <input
                         name="quantity"
                         type="number"
                         min="0.01"
+                        max={Math.max(Number(demand.requested_quantity) - Number(demand.accepted_quantity || 0), 0)}
                         step="0.01"
                         required
                       />
@@ -243,7 +326,7 @@ export default function FarmerDashboard() {
 
                   <button
                     className="btn"
-                    disabled={submitting === demand.id}
+                    disabled={submitting === demand.id || availableFarmerProducts.length === 0}
                   >
                     {submitting === demand.id ? 'Sending…' : 'Send offer'}
                   </button>
@@ -255,8 +338,9 @@ export default function FarmerDashboard() {
                   )}
                 </form>
               )}
-            </article>
-          ))}
+              </article>
+            );
+          })}
 
           {user?.role === 'farmer' ? (
             <MyListings products={products} onChanged={refreshData} />
@@ -271,5 +355,6 @@ export default function FarmerDashboard() {
         </div>
       </div>
     </section>
+    </>
   );
 }

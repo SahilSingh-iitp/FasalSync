@@ -5,6 +5,7 @@ import {
   getMyTransactions,
   createPurchaseItemReview,
   updatePurchaseOrderItemStatus,
+  updatePurchaseDeliveryStatus,
 } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { money, quantity } from '../utils/format';
@@ -17,6 +18,21 @@ export default function OrderTracking() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingItemId, setUpdatingItemId] = useState('');
+
+  const nextDeliveryStatus = {
+    pending: 'preparing',
+    preparing: 'ready_for_pickup',
+    ready_for_pickup: 'in_transit',
+    in_transit: 'delivered',
+  };
+  const deliveryLabel = (status) => ({
+    pending: 'Awaiting farmer confirmation',
+    preparing: 'Preparing produce',
+    ready_for_pickup: 'Ready for pickup',
+    in_transit: 'On the way',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled',
+  }[status] || status);
 
   const loadOrders = useCallback(async () => {
     if (!user) {
@@ -51,6 +67,19 @@ export default function OrderTracking() {
     setError('');
     try {
       await updatePurchaseOrderItemStatus(itemId, status);
+      await loadOrders();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUpdatingItemId('');
+    }
+  }
+
+  async function handleDeliveryStatus(itemId, status) {
+    setUpdatingItemId(itemId);
+    setError('');
+    try {
+      await updatePurchaseDeliveryStatus(itemId, status);
       await loadOrders();
     } catch (err) {
       setError(err.message);
@@ -151,6 +180,20 @@ export default function OrderTracking() {
                             </button>
                           )}
                         </div>
+                      </div>
+                      <div className="delivery-progress">
+                        <div className="delivery-progress-heading"><strong>Delivery</strong><span className={`delivery-status delivery-${item.delivery_status}`}>{deliveryLabel(item.delivery_status)}</span></div>
+                        {user.role === 'farmer' && nextDeliveryStatus[item.delivery_status] && ['confirmed', 'completed'].includes(item.status) && (
+                          <button className="text-button" type="button" disabled={updatingItemId === item.id} onClick={() => handleDeliveryStatus(item.id, nextDeliveryStatus[item.delivery_status])}>
+                            {updatingItemId === item.id ? 'Updating…' : `Advance to ${deliveryLabel(nextDeliveryStatus[item.delivery_status]).toLowerCase()}`}
+                          </button>
+                        )}
+                        {item.delivery_history?.length > 0 && <ol className="delivery-history">
+                          {item.delivery_history.map((event) => <li key={event.id}>
+                            <span className="delivery-history-dot" />
+                            <div><strong>{deliveryLabel(event.status)}</strong>{event.note && <span>{event.note}</span>}<time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString()}</time></div>
+                          </li>)}
+                        </ol>}
                       </div>
                       {user.role === 'buyer' && item.status === 'completed' && (
                         item.review ? (

@@ -1,113 +1,38 @@
-import { useState } from 'react';
-import {
-  acceptDemandOffer,
-  getDemandOffers,
-} from '../../services/api';
+import { money, quantity } from '../../utils/format';
 
-export default function DemandOffers({ demand, onAccepted }) {
-  const [offers, setOffers] = useState([]);
-  const [visible, setVisible] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [acceptingId, setAcceptingId] = useState('');
+export default function DemandCard({ item }) {
+  if (!item) return null;
 
-  async function handleViewOffers() {
-    setVisible(true);
-    setLoading(true);
-    setError('');
-
-    try {
-      setOffers(await getDemandOffers(demand.id));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleAccept(offerId) {
-    setAcceptingId(offerId);
-    setError('');
-
-    try {
-      await acceptDemandOffer(offerId);
-      setOffers((current) =>
-        current.map((offer) =>
-          offer.id === offerId ? { ...offer, status: 'accepted' } : offer,
-        ),
-      );
-      await onAccepted?.();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setAcceptingId('');
-    }
-  }
+  const remaining = Math.max(
+    Number(item.requested_quantity || 0) - Number(item.accepted_quantity || 0),
+    0,
+  );
 
   return (
-    <div className="demand-offers">
-      {!visible && (
-        <button
-          className="text-button"
-          type="button"
-          onClick={handleViewOffers}
-        >
-          View offers
-        </button>
-      )}
-
-      {visible && (
-        <section aria-label={`Offers for ${demand.crop}`}>
-          <div className="offers-heading">
-            <h4>Farmer offers</h4>
-            <button
-              className="text-button"
-              type="button"
-              onClick={handleViewOffers}
-              disabled={loading}
-            >
-              Refresh
-            </button>
-          </div>
-
-          {loading && <p>Loading offers…</p>}
-
-          {error && (
-            <p className="notice" role="alert">
-              {error}
-            </p>
-          )}
-
-          {!loading && !error && offers.length === 0 && (
-            <p className="notice">No offers yet. Check again later.</p>
-          )}
-
-          {offers.map((offer) => (
-            <article className="offer-card" key={offer.id}>
-              <p>
-                <strong>Quantity:</strong> {offer.offered_quantity}{' '}
-                {demand.unit}
-              </p>
-              <p>
-                <strong>Price:</strong> ₹{offer.price_per_unit} / {demand.unit}
-              </p>
-              {offer.message && <p>{offer.message}</p>}
-              <p className="offer-status">Status: {offer.status}</p>
-
-              {offer.status === 'pending' && demand.status !== 'fulfilled' && (
-                <button
-                  className="btn"
-                  type="button"
-                  disabled={acceptingId === offer.id}
-                  onClick={() => handleAccept(offer.id)}
-                >
-                  {acceptingId === offer.id ? 'Accepting…' : 'Accept offer'}
-                </button>
-              )}
-            </article>
-          ))}
-        </section>
-      )}
-    </div>
+    <article className="panel demand-panel demand-card">
+      <div className="demand-match-heading">
+        <div>
+          <span className="eyebrow">{item.buyer_name ? `REQUEST FROM ${item.buyer_name}` : 'YOUR REQUEST'}</span>
+          <h3>{item.crop}</h3>
+        </div>
+        <span className={`order-status status-${item.status || 'open'}`}>
+          {(item.status || 'open').replaceAll('_', ' ')}
+        </span>
+      </div>
+      <div className="demand-card-details">
+        <p><strong>Requested</strong>{quantity(item.requested_quantity, item.unit)}</p>
+        {Number(item.accepted_quantity) > 0 && (
+          <p><strong>Still needed</strong>{quantity(remaining, item.unit)}</p>
+        )}
+        <p><strong>Grade</strong>{item.grade || 'standard'}</p>
+        <p><strong>Delivery</strong>{item.delivery_location}</p>
+        {item.max_price_per_unit != null && (
+          <p><strong>Maximum price</strong>{money(item.max_price_per_unit)} / {item.unit}</p>
+        )}
+        {item.required_by && (
+          <p><strong>Needed by</strong>{new Date(item.required_by).toLocaleDateString()}</p>
+        )}
+      </div>
+    </article>
   );
 }

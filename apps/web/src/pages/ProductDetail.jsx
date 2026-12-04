@@ -4,19 +4,7 @@ import { useApi } from '../hooks/useApi';
 import { useCart } from '../context/CartContext';
 import { getProduct } from '../services/api';
 import { money, quantity } from '../utils/format';
-
-function cropEmoji(crop = '') {
-  const name = crop.toLowerCase();
-  if (name.includes('mango')) return '🥭';
-  if (name.includes('tomato')) return '🍅';
-  if (name.includes('onion')) return '🧅';
-  if (name.includes('spinach') || name.includes('green')) return '🥬';
-  if (name.includes('okra')) return '🥒';
-  if (name.includes('rice')) return '🍚';
-  if (name.includes('potato')) return '🥔';
-  if (name.includes('banana')) return '🍌';
-  return '🌾';
-}
+import { fallbackProduceImage, produceImage } from '../utils/produceImage';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -24,11 +12,12 @@ export default function ProductDetail() {
   const { addItem } = useCart();
   const [requestedQuantity, setRequestedQuantity] = useState('1');
   const [message, setMessage] = useState('');
+  const availableQuantity = Number(data?.available_quantity ?? data?.quantity ?? 0);
 
   function handleAdd() {
     const amount = Number(requestedQuantity);
-    if (amount <= 0 || amount > Number(data.quantity)) {
-      setMessage(`Enter a quantity up to ${data.quantity} ${data.unit}.`);
+    if (amount <= 0 || amount > availableQuantity) {
+      setMessage(`Enter a quantity up to ${availableQuantity} ${data.unit}.`);
       return;
     }
     if (addItem(data, amount)) {
@@ -52,7 +41,17 @@ export default function ProductDetail() {
     <section className="section product-detail-page">
       <p className="breadcrumb"><Link to="/products">Produce</Link><span> / </span>{data.crop}</p>
       <div className="product-detail-layout">
-        <div className="product-detail-art"><span>{cropEmoji(data.crop)}</span><small>FARM FRESH · HARVESTED WITH CARE</small></div>
+        <div className="product-detail-art">
+          <img
+            src={produceImage(data)}
+            alt={`${data.crop} produce`}
+            onError={(event) => {
+              event.currentTarget.onerror = null;
+              event.currentTarget.src = fallbackProduceImage();
+            }}
+          />
+          <small>FARM FRESH · HARVESTED WITH CARE</small>
+        </div>
         <div className="product-detail-info">
           <span className="eyebrow">FARM DIRECT</span>
           <h1>{data.crop}</h1>
@@ -61,7 +60,7 @@ export default function ProductDetail() {
           </div>
           <p className="detail-description">{data.description || 'Fresh, carefully selected produce from a local farmer.'}</p>
           <p className="detail-price">{money(data.price_per_unit)} <span>/ {data.unit}</span></p>
-          <p className="detail-stock">{quantity(data.quantity, data.unit)} available · Grade {data.grade}</p>
+          <p className="detail-stock">{quantity(availableQuantity, data.unit)} available · Grade {data.grade}</p>
 
           <div className="seller-panel">
             <span className="seller-avatar">🌱</span>
@@ -69,7 +68,7 @@ export default function ProductDetail() {
           </div>
 
           <div className="detail-buy-row">
-            <label>Quantity ({data.unit})<input type="number" min="0.01" max={data.quantity} step="0.01" value={requestedQuantity} onChange={(event) => setRequestedQuantity(event.target.value)} /></label>
+            <label>Quantity ({data.unit})<input type="number" min="0.01" max={availableQuantity} step="0.01" value={requestedQuantity} onChange={(event) => setRequestedQuantity(event.target.value)} /></label>
             <button className="btn market-primary" type="button" onClick={handleAdd}>Add to cart</button>
           </div>
           {message && <p className="notice" role="status">{message}</p>}

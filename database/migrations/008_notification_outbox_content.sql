@@ -1,0 +1,9 @@
+ALTER TABLE notification_outbox
+  ADD COLUMN IF NOT EXISTS title VARCHAR(180) NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS message VARCHAR(500) NOT NULL DEFAULT '';
+
+ALTER TABLE notification_outbox
+  ALTER COLUMN title DROP DEFAULT,
+  ALTER COLUMN message DROP DEFAULT;
+
+CREATE INDEX IF NOT EXISTS idx_users_lower_email ON users(LOWER(email));

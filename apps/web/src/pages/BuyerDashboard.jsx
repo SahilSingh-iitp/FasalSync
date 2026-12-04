@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   api,
   cancelMyDemand,
   getDemands,
+  getFarmerRecommendations,
   getMyDemands,
 } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import DemandCard from '../components/buyer/DemandCard';
 import DemandOffers from '../components/buyer/DemandOffers';
+import StorefrontCarousel from '../components/common/StorefrontCarousel';
+import PersonalizedMatches from '../components/common/PersonalizedMatches';
 
 export default function BuyerDashboard() {
   const { user } = useAuth();
   const [demands, setDemands] = useState([]);
   const [myDemands, setMyDemands] = useState([]);
+  const [farmerRecommendations, setFarmerRecommendations] = useState([]);
+  const [recommendationError, setRecommendationError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -32,6 +38,18 @@ export default function BuyerDashboard() {
 
       setDemands(board);
       setMyDemands(mine);
+      if (user?.role === 'buyer') {
+        try {
+          setFarmerRecommendations(await getFarmerRecommendations());
+          setRecommendationError('');
+        } catch (recommendationErr) {
+          setFarmerRecommendations([]);
+          setRecommendationError(recommendationErr.message);
+        }
+      } else {
+        setFarmerRecommendations([]);
+        setRecommendationError('');
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -96,8 +114,14 @@ export default function BuyerDashboard() {
   const otherDemands = demands.filter(
     (demand) => demand.buyer_id !== user?.id,
   );
+  const farmersByDemandId = new Map(
+    farmerRecommendations.map((item) => [item.demand_id, item.recommendations]),
+  );
 
   return (
+    <>
+    <StorefrontCarousel variant="buyer" />
+    <PersonalizedMatches />
     <section className="section">
       <span className="eyebrow">BUYER SPACE</span>
       <h1>Find the supply you need.</h1>
@@ -236,6 +260,36 @@ export default function BuyerDashboard() {
                 <article className="panel demand-panel" key={demand.id}>
                   <DemandCard item={demand} />
 
+                  <section className="recommendation-list" aria-label={`Recommended farmers for ${demand.crop}`}>
+                    <h3>Farmers who may fulfil this request</h3>
+                    {(farmersByDemandId.get(demand.id) || []).length === 0 ? (
+                      <p className="recommendation-empty">No compatible listings found yet. You can check again later.</p>
+                    ) : (farmersByDemandId.get(demand.id) || []).map((farmer) => {
+                      const product = farmer.best_match.product;
+                      return (
+                        <article className="recommendation-row" key={farmer.candidate_id}>
+                          <div>
+                            <strong>{product.farmer_name || 'Farmer'}</strong>
+                            <span>{product.crop} · {farmer.availability.available_quantity} {farmer.availability.unit} available</span>
+                            <small>{farmer.explanation.reasons.slice(0, 2).join(' · ')}</small>
+                            {farmer.explanation.limitations.length > 0 && (
+                              <small className="recommendation-limitation">{farmer.explanation.limitations[0]}</small>
+                            )}
+                          </div>
+                          <div className="recommendation-actions">
+                            <b className="match-score">{Math.round(farmer.match_score)}% match</b>
+                            <Link className="text-button" to={`/products/${farmer.product_id}`}>View listing</Link>
+                          </div>
+                        </article>
+                      );
+                    })}
+                    {(farmersByDemandId.get(demand.id) || []).length > 0 && (
+                      <p className="collective-supply-note">
+                        Compatible listings show up to {farmersByDemandId.get(demand.id)[0].availability.collective_supply} {demand.unit} together{farmersByDemandId.get(demand.id)[0].availability.collectively_coverable ? ', enough to cover the remaining request.' : ', which may cover part of the request.'} This estimate is not reserved and may change.
+                      </p>
+                    )}
+                  </section>
+
                   <button
                     className="text-button cancel-demand"
                     type="button"
@@ -253,6 +307,12 @@ export default function BuyerDashboard() {
                   />
                 </article>
               ))}
+
+              {recommendationError && (
+                <p className="notice" role="status">
+                  Farmer recommendations are temporarily unavailable. Your requests and offers still work.
+                </p>
+              )}
 
               {actionMessage && (
                 <p className="notice" role="status">
@@ -293,5 +353,6 @@ export default function BuyerDashboard() {
         </div>
       </div>
     </section>
+    </>
   );
 }
