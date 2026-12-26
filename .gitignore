@@ -13,3 +13,15 @@ coverage/
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+# Local database backups
+fasalsync_backup.sql
+fasalsync_render_backup.sql
+
+# Generated project reports and previews
+FasalSync_Capstone_Project_Report.docx
+FasalSync_Capstone_Project_Report_review*.pdf
+FasalSync_Report_Template_Converted.docx
+artifact.md
+build_report.py
+report-contact-sheet.jpg
+report-page-*.png
