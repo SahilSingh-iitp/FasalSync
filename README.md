@@ -17,6 +17,7 @@ A full-stack monorepo starter for connecting farmers with households and institu
 1. Install Docker Desktop and Git.
 2. Copy `.env.example` to `.env`.
 3. Optional: add a Gemini API key to `.env` as `GEMINI_API_KEY=...`. Without a key, the assistant shows a safe fallback and the rest of the marketplace continues to work.
+   Weather forecasts use Open-Meteo by default. Add an IMD API bearer token as `IMD_API_TOKEN` to prefer the official IMD city forecast feed. Mandi prices use the data.gov.in resource and require `MANDI_API_KEY`; without one, the panel reports that access is not configured instead of showing sample prices.
 4. Run:
    ```bash
    docker compose up --build
@@ -27,6 +28,12 @@ A full-stack monorepo starter for connecting farmers with households and institu
    - Matching recommendations are served through authenticated backend routes. The AI container is internal to Docker and is not published as a host port.
 
 The web app has a demo-friendly landing/dashboard shell. Use the API documentation and `docs/API.md` to exercise the complete backend workflows.
+
+## Weather and mandi intelligence
+
+Authenticated farmers see weather and mandi panels on the farmer dashboard; buyers see mandi comparison on the buyer dashboard. Weather accepts a manually entered town/district and displays a seven-day forecast with source and update information. Open-Meteo is the default forecast provider; its feed does not provide IMD district warning bulletins. If `IMD_API_TOKEN` is configured, the server attempts the official IMD city mapping and seven-day forecast API. IMD access may require account/token and network allowlisting; configure it only after IMD grants access.
+
+Mandi prices are fetched server-side from the Government of India's AGMARKNET/OGD daily wholesale dataset. Set `MANDI_API_KEY` from data.gov.in. The panel shows only returned source records, all prices are labelled in ₹/quintal, and the optional offer comparison expects the same unit. The OGD resource API may be unavailable or not enabled for the dataset; the UI reports that provider error and does not substitute demo values. Responses are cached in process for up to 20 minutes (weather for 30 minutes). No weather or mandi records are persisted in PostgreSQL.
 
 ## Local development without Docker
 

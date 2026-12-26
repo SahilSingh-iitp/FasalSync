@@ -14,6 +14,7 @@ import purchaseOrderRoutes from './routes/purchaseOrder.routes.js';
 import recommendationRoutes from './routes/recommendation.routes.js';
 import assistantRoutes from './routes/assistant.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
+import intelligenceRoutes from './routes/intelligence.routes.js';
 import { startNotificationWorker } from './services/notification.service.js';
 import { notFound,errorHandler } from './middleware/errorHandler.js';
 
@@ -34,6 +35,7 @@ app.use('/api/orders',purchaseOrderRoutes);
 app.use('/api/recommendations', recommendationRoutes);
 app.use('/api/assistant', assistantRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/intelligence', intelligenceRoutes);
 app.use(notFound); app.use(errorHandler);
 
 export default app;

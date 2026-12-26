@@ -30,6 +30,14 @@ export const getMyProducts = () => api('/api/products/mine');
 export const getDemands = () => api('/api/demands');
 export const getDemandRecommendations = () => api('/api/recommendations/demands');
 export const getFarmerRecommendations = () => api('/api/recommendations/farmers');
+export const getWeatherForecast = (location) => api(`/api/intelligence/weather?${new URLSearchParams({ location })}`);
+export const getMandiPrices = (filters) => {
+  const params = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') params.set(key, value);
+  });
+  return api(`/api/intelligence/mandi-prices?${params}`);
+};
 export const getBuyerProductRecommendations = (filters = {}) => {
   const params = new URLSearchParams();
   Object.entries(filters).forEach(([key, value]) => {

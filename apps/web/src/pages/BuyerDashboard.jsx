@@ -12,6 +12,7 @@ import DemandCard from '../components/buyer/DemandCard';
 import DemandOffers from '../components/buyer/DemandOffers';
 import StorefrontCarousel from '../components/common/StorefrontCarousel';
 import PersonalizedMatches from '../components/common/PersonalizedMatches';
+import MandiPriceIntelligence from '../components/common/MandiPriceIntelligence';
 
 export default function BuyerDashboard() {
   const { user } = useAuth();
@@ -122,6 +123,9 @@ export default function BuyerDashboard() {
     <>
     <StorefrontCarousel variant="buyer" />
     <PersonalizedMatches />
+    <section className="section intelligence-section" aria-label="Mandi market price comparison">
+      <MandiPriceIntelligence />
+    </section>
     <section className="section">
       <span className="eyebrow">BUYER SPACE</span>
       <h1>Find the supply you need.</h1>

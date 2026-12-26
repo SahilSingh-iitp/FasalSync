@@ -1066,6 +1066,53 @@ body { background: #f8f7f1; }
 .personalized-empty { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .personalized-empty p { color: #667266; }
 .personalized-demand-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.intelligence-section { margin-top: 26px; margin-bottom: 26px; }
+.intelligence-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+.intelligence-panel { min-width: 0; padding: 24px; border: 1px solid #e5e8dd; border-radius: 18px; background: #fff; box-shadow: 0 12px 32px #263b2b0a; }
+.intelligence-heading { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 17px; }
+.intelligence-heading h2 { margin: 7px 0 5px; color: #263b2b; font: 700 clamp(21px, 2.5vw, 28px)/1.1 'Playfair Display', serif; }
+.intelligence-heading p { margin: 0; color: #687568; font-size: 12px; line-height: 1.55; }
+.intelligence-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 14px; background: #eef4e9; color: #276644; font-size: 22px; font-weight: 700; }
+.intelligence-search { display: flex; align-items: end; gap: 10px; }
+.intelligence-search label,.mandi-filter-grid label { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 6px; color: #38513e; font-size: 11px; font-weight: 700; }
+.intelligence-search input,.mandi-filter-grid input { width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid #dce4da; border-radius: 8px; background: #fff; color: #263b2b; font: 13px 'DM Sans', sans-serif; }
+.intelligence-search .btn,.mandi-filter-grid .btn { min-height: 38px; padding: 10px 14px; white-space: nowrap; font-size: 12px; }
+.weather-results,.mandi-results { margin-top: 17px; }
+.weather-now { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 14px; border-radius: 12px; background: #f4f6ef; }
+.weather-now > div:first-child { display: grid; gap: 3px; }
+.weather-now strong { color: #2d4934; font-size: 14px; }
+.weather-now small,.forecast-day small { color: #778276; font-size: 10px; }
+.weather-now > b { color: #24583a; font: 700 26px 'Playfair Display',serif; }
+.weather-metrics { display: flex; grid-column: 1/-1; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; color: #6b796f; font-size: 10px; }
+.weather-metrics span { display: flex; gap: 4px; }
+.weather-metrics b { color: #354c3a; }
+.forecast-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 7px; margin-top: 10px; }
+.forecast-day { display: grid; gap: 6px; padding: 10px 8px; border: 1px solid #edf0e9; border-radius: 9px; }
+.forecast-day strong { color: #506451; font-size: 10px; }
+.forecast-day b { color: #2b4933; font-size: 12px; }
+.weather-alerts,.price-comparison { margin-top: 12px; padding: 12px; border-radius: 10px; background: #fff6e9; color: #77512a; font-size: 11px; }
+.weather-alerts p { margin: 6px 0 0; }
+.intelligence-footnote { margin: 10px 0 0; color: #788176; font-size: 10px; line-height: 1.5; }
+.data-provenance { margin: 9px 0 0; color: #788176; font-size: 10px; }
+.data-provenance a { color: #276644; font-weight: 700; }
+.mandi-filter-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; align-items: end; }
+.mandi-table-wrap { max-height: 310px; margin-top: 12px; overflow: auto; border: 1px solid #e8ece5; border-radius: 10px; }
+.mandi-table { width: 100%; border-collapse: collapse; font-size: 10px; text-align: left; }
+.mandi-table th { position: sticky; top: 0; padding: 9px 8px; background: #f2f5ed; color: #586a59; }
+.mandi-table td { padding: 9px 8px; border-top: 1px solid #edf0e9; color: #526254; white-space: nowrap; }
+.mandi-table td:nth-child(2) { white-space: normal; }
+.mandi-table td small { display: block; margin-top: 3px; color: #899186; }
+.mandi-table td b { color: #24583a; }
+.price-comparison { display: flex; flex-wrap: wrap; gap: 7px 13px; background: #f1f5ed; color: #3f5d43; }
+.price-comparison strong,.price-comparison small { width: 100%; }
+.price-comparison small { color: #778276; }
+.mandi-trend { margin-top: 14px; color: #526254; font-size: 11px; }
+.mandi-bars { display: flex; min-height: 116px; align-items: end; gap: 10px; margin: 8px 0 5px; padding: 10px; border-radius: 9px; background: #f5f7f1; }
+.mandi-bars > div { display: grid; min-width: 0; flex: 1; justify-items: center; gap: 4px; }
+.mandi-bars i { display: block; width: min(26px,100%); border-radius: 5px 5px 0 0; background: linear-gradient(#75a268,#2c6945); }
+.mandi-bars small,.mandi-trend > small { color: #899186; font-size: 9px; }
+@media(max-width: 900px) { .intelligence-layout { grid-template-columns: 1fr; } }
+@media(max-width: 600px) { .intelligence-panel { padding: 17px; } .intelligence-search { align-items: stretch; flex-direction: column; } .mandi-filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .forecast-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 .personalized-demand { padding: 18px; }
 .personalized-demand-heading { display: flex; justify-content: space-between; gap: 12px; }
 .personalized-demand h3 { margin: 13px 0 8px; font: 700 23px 'Playfair Display', serif; }

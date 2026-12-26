@@ -35,6 +35,10 @@ export function errorHandler(err, req, res, next) {
   const status = databaseError?.[0]
     || (Number.isInteger(err?.status) && err.status >= 400 && err.status < 500 ? err.status : 500);
 
+  if (err?.expose === true && Number.isInteger(err?.status) && err.status >= 400 && err.status < 600) {
+    return res.status(err.status).json({ error: err.message || 'Request could not be completed' });
+  }
+
   if (status >= 500) {
     console.error('[api] unhandled error', {
       name: err?.name || 'Error',

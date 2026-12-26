@@ -5,6 +5,8 @@ import ListingCard from '../components/farmer/ListingCard';
 import MyListings from '../components/farmer/MyListings';
 import StorefrontCarousel from '../components/common/StorefrontCarousel';
 import PersonalizedMatches from '../components/common/PersonalizedMatches';
+import WeatherIntelligence from '../components/common/WeatherIntelligence';
+import MandiPriceIntelligence from '../components/common/MandiPriceIntelligence';
 
 export default function FarmerDashboard() {
   const { user } = useAuth();
@@ -130,6 +132,12 @@ export default function FarmerDashboard() {
     <>
     <StorefrontCarousel variant="farmer" />
     <PersonalizedMatches />
+    <section className="section intelligence-section" aria-label="Weather and mandi market intelligence">
+      <div className="intelligence-layout">
+        <WeatherIntelligence initialLocation={user?.location || ''} />
+        <MandiPriceIntelligence />
+      </div>
+    </section>
     <section className="section">
       <span className="eyebrow">FARMER SPACE</span>
       <h1>Your produce, your terms.</h1>

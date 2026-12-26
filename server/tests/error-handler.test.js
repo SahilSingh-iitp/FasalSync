@@ -41,3 +41,9 @@ test('hides server errors and forwards errors after headers were sent', () => {
   const sent = new Error('already sent');
   assert.equal(capture(sent, { headersSent: true }).passedError, sent);
 });
+
+test('returns explicitly safe external-provider errors without exposing internal failures', () => {
+  const result = capture({ status: 503, expose: true, message: 'Mandi prices need an API key.' });
+  assert.equal(result.statusCode, 503);
+  assert.deepEqual(result.body, { error: 'Mandi prices need an API key.' });
+});

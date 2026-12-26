@@ -21,6 +21,20 @@ const preAuthChatSchema = z.object({
   history: z.array(messageSchema).max(12).default([]),
 }).strict();
 
+function assistantUpstreamError(status, message) {
+  const error = new Error(message);
+  error.status = status;
+  error.assistantUpstreamError = true;
+  return error;
+}
+
+function handleAssistantError(error, res, next) {
+  if (error?.assistantUpstreamError) {
+    return res.status(error.status).json({ error: error.message });
+  }
+  return next(error);
+}
+
 export async function requestAssistant(payload, serviceUrl = env.aiServiceUrl) {
   let response;
   try {
@@ -31,16 +45,34 @@ export async function requestAssistant(payload, serviceUrl = env.aiServiceUrl) {
       body: JSON.stringify(payload),
     });
   } catch (error) {
-    const unavailable = new Error('The assistant is temporarily unavailable. Please try again or use the form.');
-    unavailable.status = 503;
-    throw unavailable;
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+    throw assistantUpstreamError(
+      503,
+      timedOut
+        ? 'The assistant is taking longer than expected. Please try again shortly.'
+        : 'The assistant service is unavailable. Please try again shortly or continue with the form.',
+    );
   }
   if (!response.ok) {
-    const unavailable = new Error('The assistant could not process this message. Please try again.');
-    unavailable.status = response.status === 429 ? 503 : 502;
-    throw unavailable;
+    const status = response.status === 429 || response.status >= 500 ? 503 : 502;
+    throw assistantUpstreamError(
+      status,
+      status === 503
+        ? 'The assistant service is temporarily unavailable. Please try again or continue with the form.'
+        : 'The assistant service could not process this message. Please try again.',
+    );
   }
-  return response.json();
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw assistantUpstreamError(502, 'The assistant service returned an invalid response. Please try again.');
+  }
+  if (!data || typeof data.reply !== 'string' || !data.reply.trim()) {
+    throw assistantUpstreamError(502, 'The assistant service returned an invalid response. Please try again.');
+  }
+  return data;
 }
 
 export async function chat(req, res, next) {
@@ -52,7 +84,7 @@ export async function chat(req, res, next) {
     const response = await requestAssistant({ ...parsed.data, role: req.user.role });
     res.json(response);
   } catch (error) {
-    next(error);
+    handleAssistantError(error, res, next);
   }
 }
 
@@ -69,6 +101,6 @@ export async function preAuthChat(req, res, next) {
     });
     res.json({ reply: response.reply, provider_status: response.provider_status });
   } catch (error) {
-    next(error);
+    handleAssistantError(error, res, next);
   }
 }

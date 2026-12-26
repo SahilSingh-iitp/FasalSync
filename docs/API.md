@@ -63,6 +63,13 @@ The authenticated web widget sends messages through the Express gateway. Request
 - Configure `GEMINI_API_KEY` and optional `GEMINI_MODEL` on the internal `ai-ml` service. The key is not sent to the browser or Express. If no key is configured or Gemini fails, the service returns safe fallback guidance and no preview.
 - Contact and credential-like text is redacted before sending conversation text to Gemini. The assistant does not request credentials or perform marketplace actions itself.
 
+## Weather and mandi intelligence
+Both routes require an authenticated farmer or buyer JWT and are rate limited.
+
+- `GET /api/intelligence/weather?location=Nashik` — resolves a manually entered location and returns current conditions when supported, up to seven forecast days, optional IMD district warnings, provider attribution and source update time. Open-Meteo is used unless an IMD bearer token is configured. Configure `IMD_API_TOKEN` only after IMD grants access/allowlisting. Weather forecasts are informational and are not crop-specific instructions.
+- `GET /api/intelligence/mandi-prices?crop=Onion&state=Maharashtra&district=Nashik&market=Lasalgaon&fromDate=2026-11-25&toDate=2026-12-01&offerPrice=2100` — returns only records actually returned by the official AGMARKNET/OGD feed. Prices are ₹ per quintal. `offerPrice` is optional and must use the same unit. No result means no chart is shown.
+- Configure `MANDI_API_KEY` and, if needed, `MANDI_RESOURCE_ID` in the server environment. The currently catalogued OGD resource may not expose an API; the endpoint returns a clear unavailable response when access is missing or the source is disabled. Responses use a short in-memory cache (30 minutes for weather, 20 minutes for mandi). No intelligence records are stored in PostgreSQL.
+
 Other internal AI routes remain available to Docker services:
 - `POST /assistant/review` — `{draft:{...}}` (legacy deterministic review contract).
 - `POST /analytics/summary` — `{records:[...]}`.
